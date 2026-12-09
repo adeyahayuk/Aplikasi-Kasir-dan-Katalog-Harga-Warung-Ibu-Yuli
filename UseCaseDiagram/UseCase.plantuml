@@ -1,0 +1,43 @@
+@startuml
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ArrowColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #FFFFFF
+skinparam RectangleBorderColor #333333
+skinparam RectangleBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #333333
+skinparam UsecaseBackgroundColor #F5F5F5
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #BFA640
+
+' ---------- Aktor ----------
+actor "Pengguna" as Pengguna
+
+' ---------- Batas sistem ----------
+rectangle "Aplikasi Kasir dan Katalog Harga Warung Ibu Yuli" as Sistem {
+
+  usecase "UC-01\nMemproses Transaksi" as UC01
+  usecase "UC-07\nMelihat Laporan dan Riwayat Transaksi" as UC07
+
+  usecase "UC-02\nMelihat dan Mengelola Barang" as UC02
+  usecase "UC-09\nMelihat dan Mengelola Riwayat Mutasi Kasbon" as UC09
+  usecase "UC-05\nMengekspor dan Mengimpor Data\nke/dari File Lokal" as UC05
+  usecase "UC-10\nMencatat Pengeluaran Kulakan" as UC10
+
+}
+
+' ---------- Asosiasi aktor ----------
+Pengguna --> UC01
+Pengguna --> UC07
+
+Pengguna --> UC02
+Pengguna --> UC09
+Pengguna --> UC05
+Pengguna --> UC10
+
+
+@enduml

@@ -1,0 +1,45 @@
+erDiagram
+  TRANSAKSI ||--|{ DETAIL_TRANSAKSI : memuat
+  PELANGGAN ||--o{ MUTASI_KASBON : memiliki
+  TRANSAKSI |o--o| MUTASI_KASBON : menimbulkan
+  BARANG {
+    int id_barang PK
+    varchar(100) nama_barang
+    varchar(10) jenis_kuantitas "cacah/ukur"
+    varchar(20) satuan
+    decimal harga_jual
+    decimal stok
+  }
+  TRANSAKSI {
+    int id_transaksi PK
+    datetime tanggal_waktu
+    decimal uang_dibayar
+  }
+  DETAIL_TRANSAKSI {
+    int id_detail PK
+    int id_transaksi FK
+    varchar(100) nama_barang
+    decimal jumlah
+    varchar(20) satuan
+    decimal harga_satuan
+    decimal harga_akhir
+  }
+  PELANGGAN {
+    int id_pelanggan PK
+    varchar(100) nama
+  }
+  MUTASI_KASBON {
+    int id_mutasi PK
+    int id_pelanggan FK
+    int id_transaksi FK "opsional"
+    date tanggal
+    varchar(10) jenis "utang/cicilan"
+    decimal nominal
+    varchar(500) rincian "bersyarat"
+  }
+  PENGELUARAN {
+    int id_pengeluaran PK
+    date tanggal
+    decimal nominal
+    varchar(200) keterangan
+  }

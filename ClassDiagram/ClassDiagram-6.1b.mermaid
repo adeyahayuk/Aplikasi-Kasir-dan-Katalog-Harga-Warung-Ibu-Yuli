@@ -1,0 +1,120 @@
+classDiagram
+    direction TB
+
+    namespace Control {
+        class KontrolTransaksi {
+            <<control>>
+            +cariBarang(kata_kunci)
+            +tambahBarang(id_barang, jumlah)
+            +ubahJumlahItem(item, jumlah)
+            +hapusItem(item)
+            +overrideHarga(item, harga_akhir)
+            +prosesPembayaran(uang_dibayar)
+            +ajukanKasbonBaru(nama, rincian, nominal)
+            +ajukanPembayaran(nominal)
+            +selesaikanSwipe()
+            +batalkanSwipe()
+        }
+        class KontrolBarang {
+            <<control>>
+            +muatDaftarBarang()
+            +cariBarang(kata_kunci)
+            +bukaDetailBarang(id_barang)
+            +ajukanTambahBarang(nama, harga, jenis, satuan, stok)
+            +ajukanUbahBarang(id_barang, nama, harga, jenis, satuan)
+            +ajukanPerubahanStok(id_barang, jumlah, mode)
+            +ajukanHapusBarang(id_barang)
+            +selesaikanSwipe()
+            +batalkanSwipe()
+        }
+        class KontrolKasbon {
+            <<control>>
+            +muatDaftarKasbon()
+            +bukaDetail(id_pelanggan)
+            +ajukanUbahNominal(id_mutasi, nominal_baru)
+            +ajukanHapusMutasi(id_mutasi)
+            +selesaikanSwipe()
+            +batalkanSwipe()
+        }
+        class KontrolLaporan {
+            <<control>>
+            +tampilkanLaporan(mulai, selesai)
+            +tampilkanRekapTransaksi(mulai, selesai)
+        }
+        class KontrolPengeluaran {
+            <<control>>
+            +siapkanForm()
+            +ajukanPengeluaran(tanggal, nominal, keterangan)
+            +simpanPengeluaran()
+        }
+        class KontrolCadangan {
+            <<control>>
+            +ekspor(lokasi)
+            +impor(lokasi)
+            +periksaFormat(data)
+            +selesaikanSwipe()
+            +batalkanSwipe()
+        }
+    }
+
+    namespace Entity {
+        class Barang {
+            <<entity>>
+        }
+        class Transaksi {
+            <<entity>>
+        }
+        class DetailTransaksi {
+            <<entity>>
+        }
+        class Pelanggan {
+            <<entity>>
+        }
+        class MutasiKasbon {
+            <<entity>>
+        }
+        class Pengeluaran {
+            <<entity>>
+        }
+    }
+
+    namespace Eksternal {
+        class BerkasFileCadangan {
+            <<eksternal>>
+            +tulis(lokasi, data)
+            +baca(lokasi)
+        }
+    }
+
+    %% KontrolTransaksi (SD-01a/b/c/d)
+    KontrolTransaksi --> Barang
+    KontrolTransaksi --> Transaksi
+    KontrolTransaksi --> DetailTransaksi
+    KontrolTransaksi --> Pelanggan
+    KontrolTransaksi --> MutasiKasbon
+
+    %% KontrolBarang (SD-02)
+    KontrolBarang --> Barang
+
+    %% KontrolKasbon (SD-09)
+    KontrolKasbon --> Pelanggan
+    KontrolKasbon --> MutasiKasbon
+
+    %% KontrolLaporan (SD-07)
+    KontrolLaporan --> Transaksi
+    KontrolLaporan --> DetailTransaksi
+    KontrolLaporan --> Pengeluaran
+    KontrolLaporan --> MutasiKasbon
+    KontrolLaporan --> Barang
+
+    %% KontrolPengeluaran (SD-10)
+    KontrolPengeluaran --> Pengeluaran
+
+    %% KontrolCadangan (SD-05)
+    KontrolCadangan --> Barang
+    KontrolCadangan --> Transaksi
+    KontrolCadangan --> DetailTransaksi
+    KontrolCadangan --> Pelanggan
+    KontrolCadangan --> MutasiKasbon
+    KontrolCadangan --> Pengeluaran
+    KontrolCadangan ..> BerkasFileCadangan : baca / tulis lokal

@@ -1,0 +1,69 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HU as :HalamanUtama<br/>«boundary»
+    participant HL as :HalamanLaporan<br/>«boundary»
+    participant KL as :KontrolLaporan<br/>«control»
+    participant T as :Transaksi<br/>«entity»
+    participant DT as :DetailTransaksi<br/>«entity»
+    participant PG as :Pengeluaran<br/>«entity»
+    participant M as :MutasiKasbon<br/>«entity»
+    participant B as :Barang<br/>«entity»
+
+    U->>HU: pilih menu Laporan
+    HU->>HL: tampilkan halaman laporan
+    U->>HL: pilih periode (harian, mingguan, atau bulanan)
+    HL->>KL: tampilkanLaporan(mulai, selesai)
+    KL->>T: rekapPeriode(mulai, selesai)
+    T-->>KL: daftar transaksi pada periode
+    loop setiap transaksi
+        KL->>T: hitungTotal()
+        loop setiap item
+            T->>DT: hitungSubtotal()
+            DT-->>T: subtotal
+        end
+        T-->>KL: total transaksi (nilai penjualan)
+        KL->>T: ambilUangDibayar()
+        T-->>KL: uang dibayar (kas masuk penjualan)
+    end
+    KL->>PG: totalPeriode(mulai, selesai)
+    PG-->>KL: total pengeluaran
+    KL->>M: totalPeriode(cicilan, mulai, selesai)
+    M-->>KL: total pelunasan kasbon
+    Note over KL: pemasukan = total uang dibayar penjualan + total pelunasan kasbon
+    KL->>B: daftarSemua()
+    B-->>KL: daftar barang
+    loop setiap barang
+        KL->>B: lihatStok()
+        B-->>KL: stok terkini
+    end
+    alt ada data pada periode terpilih
+        KL-->>HL: penjualan, pemasukan, pengeluaran, pelunasan kasbon, dan persediaan terkini
+    else tidak ada data pada periode terpilih (E1)
+        KL-->>HL: laporan periode bernilai nol, pesan "belum ada transaksi", dan persediaan terkini tetap tampil
+    end
+    opt A1 - ganti periode atau tanggal
+        U->>HL: ganti periode atau tanggal
+        HL->>KL: tampilkanLaporan(mulai, selesai)
+        Note over KL,B: langkah penghitungan laporan diulang untuk periode baru
+        KL-->>HL: laporan baru
+    end
+    opt A2 - lihat rekap transaksi
+        U->>HL: pilih rincian transaksi pada periode terpilih
+        HL->>KL: tampilkanRekapTransaksi(mulai, selesai)
+        KL->>T: rekapPeriode(mulai, selesai)
+        T-->>KL: daftar transaksi
+        loop setiap transaksi
+            KL->>T: daftarItem()
+            T->>DT: ambilDetail()
+            DT-->>T: daftar detail item
+            T-->>KL: item transaksi
+            KL->>T: hitungTotal()
+            loop setiap item
+                T->>DT: hitungSubtotal()
+                DT-->>T: subtotal
+            end
+            T-->>KL: total transaksi
+        end
+        KL-->>HL: daftar transaksi (waktu, ringkasan barang, total, uang dibayar) dan jumlah transaksi
+    end

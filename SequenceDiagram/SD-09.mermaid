@@ -1,0 +1,92 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HU as :HalamanUtama<br/>«boundary»
+    participant HKS as :HalamanKasbon<br/>«boundary»
+    participant HDK as :HalamanDetailKasbon<br/>«boundary»
+    participant FUN as :FormUbahNominal<br/>«boundary»
+    participant PK as :PenggeserKonfirmasi<br/>«boundary»
+    participant KK as :KontrolKasbon<br/>«control»
+    participant P as :Pelanggan<br/>«entity»
+    participant M as :MutasiKasbon<br/>«entity»
+
+    U->>HU: pilih menu Kasbon
+    HU->>HKS: tampilkan halaman kasbon
+    HKS->>KK: muatDaftarKasbon()
+    KK->>P: daftarBerutang()
+    P-->>KK: daftar pelanggan berutang
+    alt sudah ada catatan kasbon
+        loop setiap pelanggan berutang
+            KK->>P: hitungSisaUtang()
+            P-->>KK: sisa utang
+        end
+        KK-->>HKS: daftar pelanggan berutang beserta sisa tagihan
+        U->>HKS: pilih pelanggan
+        HKS->>KK: bukaDetail(id_pelanggan)
+        KK->>P: ambilById(id_pelanggan)
+        P-->>KK: pelanggan
+        KK->>P: riwayat()
+        P-->>KK: riwayat mutasi (kasbon dan cicilan)
+        KK->>P: hitungSisaUtang()
+        P-->>KK: sisa utang terkini
+        KK->>HDK: tampilkan riwayat kasbon, riwayat cicilan, dan sisa utang terkini
+        opt A3 - kembali ke daftar dan pilih pelanggan lain
+            U->>HDK: kembali ke daftar kasbon
+            HDK->>HKS: tampilkan halaman kasbon
+            U->>HKS: pilih pelanggan lain
+            HKS->>KK: bukaDetail(id_pelanggan_lain)
+            Note over KK,P: langkah ambilById, riwayat, dan hitungSisaUtang diulang
+            KK->>HDK: tampilkan detail pelanggan yang baru dipilih
+        end
+        opt Pengguna memilih entri mutasi untuk dikoreksi (A2 bila tidak ada entri dipilih)
+            alt ubah nominal entri mutasi (alur utama)
+                U->>HDK: pilih entri mutasi dan pilih ubah nominal
+                HDK->>FUN: tampilkan form ubah nominal
+                U->>FUN: isi nominal yang benar
+                FUN->>KK: ajukanUbahNominal(id_mutasi, nominal_baru)
+                KK->>M: ambilById(id_mutasi)
+                M-->>KK: entri mutasi
+                alt nominal valid (> 0 dan sisa utang hasil koreksi >= 0, IC-15)
+                    KK->>PK: tampilkanPenggeser("Geser untuk menyimpan perubahan")
+                    U->>PK: geser penggeser
+                    alt swipe diselesaikan
+                        PK->>KK: selesaikanSwipe()
+                        KK->>M: ubahNominal(nominal_baru)
+                        KK->>P: hitungSisaUtang()
+                        P-->>KK: sisa utang terbaru
+                        KK->>HDK: tampilkan riwayat mutasi dan sisa utang terbaru
+                    else swipe dilepas atau dibatalkan (E1)
+                        PK->>KK: batalkanSwipe()
+                        KK->>FUN: tampilkan status dibatalkan, data kasbon tidak berubah
+                        Note over FUN,KK: pengguna dapat mengulang swipe atau membatalkan
+                    end
+                else nominal kosong, nol, negatif, bukan angka, atau membuat sisa utang negatif (E2)
+                    KK-->>FUN: tolak dan minta input ulang
+                end
+            else hapus entri mutasi (A1)
+                U->>HDK: pilih entri mutasi dan tekan Hapus
+                HDK->>KK: ajukanHapusMutasi(id_mutasi)
+                KK->>M: ambilById(id_mutasi)
+                M-->>KK: entri mutasi
+                alt sisa utang hasil penghapusan >= 0 (IC-15)
+                    KK->>PK: tampilkanPenggeser("Geser untuk menghapus")
+                    U->>PK: geser penggeser
+                    alt swipe diselesaikan
+                        PK->>KK: selesaikanSwipe()
+                        KK->>M: hapus()
+                        KK->>P: hitungSisaUtang()
+                        P-->>KK: sisa utang terbaru
+                        KK->>HDK: tampilkan riwayat mutasi dan sisa utang terbaru
+                    else swipe dilepas atau dibatalkan (E1)
+                        PK->>KK: batalkanSwipe()
+                        KK->>HDK: tampilkan status dibatalkan, data kasbon tidak berubah
+                        Note over HDK,KK: pengguna dapat mengulang swipe atau membatalkan
+                    end
+                else penghapusan membuat sisa utang negatif (IC-15)
+                    KK-->>HDK: tolak penghapusan (koreksi atau hapus cicilan terkait terlebih dahulu)
+                end
+            end
+        end
+    else belum ada catatan kasbon (E3)
+        KK-->>HKS: pesan "belum ada kasbon"
+    end

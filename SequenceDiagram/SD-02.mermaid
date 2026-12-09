@@ -1,0 +1,115 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HU as :HalamanUtama<br/>«boundary»
+    participant HKB as :HalamanKelolaBarang<br/>«boundary»
+    participant HDB as :HalamanDetailBarang<br/>«boundary»
+    participant PK as :PenggeserKonfirmasi<br/>«boundary»
+    participant KB as :KontrolBarang<br/>«control»
+    participant B as :Barang<br/>«entity»
+
+    U->>HU: pilih menu Kelola Barang
+    HU->>HKB: tampilkan halaman kelola barang
+    HKB->>KB: muatDaftarBarang()
+    KB->>B: daftarSemua()
+    B-->>KB: daftar barang
+    alt katalog masih kosong (E2)
+        KB-->>HKB: pesan katalog kosong
+    else katalog berisi barang
+        loop setiap barang
+            KB->>B: lihatStok()
+            B-->>KB: stok
+        end
+        KB-->>HKB: daftar barang beserta harga jual terbaru, stok, dan satuan
+    end
+    opt Pengguna mencari barang
+        U->>HKB: ketik nama barang pada kolom pencarian
+        HKB->>KB: cariBarang(kata_kunci)
+        KB->>B: cari(kata_kunci)
+        B-->>KB: hasil pencarian
+        alt barang ditemukan
+            loop setiap hasil
+                KB->>B: lihatStok()
+                B-->>KB: stok
+            end
+            KB-->>HKB: hasil beserta harga jual, stok, dan satuan
+        else barang tidak ditemukan (E1)
+            KB-->>HKB: pesan barang tidak ditemukan, kata kunci dapat diubah
+        end
+    end
+    opt Pengguna mengubah data barang
+        U->>HKB: pilih barang pada daftar atau tombol tambah barang
+        HKB->>KB: bukaDetail(id_barang)
+        opt barang yang sudah ada
+            KB->>B: ambilById(id_barang)
+            B-->>KB: barang
+        end
+        KB->>HDB: tampilkan detail barang (informasi katalog dan stok)
+        alt tambah barang, ubah data, atau kelola stok
+            alt tambah barang baru
+                U->>HDB: isi nama, harga jual, jenis kuantitas, satuan, dan stok awal
+                HDB->>KB: ajukanTambahBarang(nama_barang, harga_jual, jenis_kuantitas, satuan, stok)
+            else ubah nama, harga, jenis kuantitas, atau satuan
+                U->>HDB: isi data baru
+                HDB->>KB: ajukanUbahBarang(id_barang, nama_barang, harga_jual, jenis_kuantitas, satuan)
+            else tambah atau sesuaikan stok
+                U->>HDB: pilih tambah atau sesuaikan dan isi jumlah
+                HDB->>KB: ajukanPerubahanStok(aksi, id_barang, jumlah)
+            end
+            opt aksi menyertakan jumlah stok (BR-08)
+                KB->>B: terimaJumlah(jumlah)
+                B-->>KB: sesuai atau tidak sesuai jenis kuantitas
+            end
+            alt input valid (nama/satuan terisi, harga > 0, stok >= 0 dan sesuai jenis kuantitas)
+                KB->>PK: tampilkanPenggeser("Geser untuk menyimpan perubahan")
+                U->>PK: geser penggeser
+                alt swipe diselesaikan
+                    PK->>KB: selesaikanSwipe()
+                    alt aksi tambah barang
+                        KB->>B: tambahBarang(nama_barang, harga_jual, jenis_kuantitas, satuan, stok)
+                    else aksi ubah barang
+                        KB->>B: ubahData(nama_barang, harga_jual, jenis_kuantitas, satuan)
+                    else aksi tambah stok
+                        KB->>B: tambahStok(jumlah)
+                    else aksi sesuaikan stok
+                        KB->>B: sesuaikanStok(jumlah_aktual)
+                    end
+                    B-->>KB: perubahan tersimpan
+                    KB->>B: daftarSemua()
+                    B-->>KB: daftar barang terbaru
+                    loop setiap barang
+                        KB->>B: lihatStok()
+                        B-->>KB: stok
+                    end
+                    KB->>HKB: tampilkan daftar barang dengan data terbaru
+                else swipe dilepas atau dibatalkan (E3)
+                    PK->>KB: batalkanSwipe()
+                    KB->>HDB: tampilkan status dibatalkan, data tidak berubah
+                    Note over HDB,KB: pengguna dapat mengulang swipe atau membatalkan perubahan
+                end
+            else input tidak valid: nama/satuan kosong, harga <= 0, stok negatif, bukan angka, atau tidak sesuai jenis kuantitas (E4)
+                KB-->>HDB: tolak dan minta input ulang
+            end
+        else hapus barang
+            U->>HDB: tekan Hapus
+            HDB->>KB: ajukanHapusBarang(id_barang)
+            KB->>PK: tampilkanPenggeser("Geser untuk menghapus")
+            U->>PK: geser penggeser
+            alt swipe diselesaikan
+                PK->>KB: selesaikanSwipe()
+                KB->>B: hapus()
+                B-->>KB: barang terhapus
+                KB->>B: daftarSemua()
+                B-->>KB: daftar barang terbaru
+                loop setiap barang
+                    KB->>B: lihatStok()
+                    B-->>KB: stok
+                end
+                KB->>HKB: tampilkan daftar barang dengan data terbaru
+            else swipe dilepas atau dibatalkan (E3)
+                PK->>KB: batalkanSwipe()
+                KB->>HDB: tampilkan status dibatalkan, barang tidak terhapus
+                Note over HDB,KB: pengguna dapat mengulang swipe atau membatalkan perubahan
+            end
+        end
+    end

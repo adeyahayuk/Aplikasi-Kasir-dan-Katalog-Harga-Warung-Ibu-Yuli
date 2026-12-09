@@ -1,0 +1,104 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HU as :HalamanUtama<br/>«boundary»
+    participant HK as :HalamanKasir<br/>«boundary»
+    participant KT as :KontrolTransaksi<br/>«control»
+    participant B as :Barang<br/>«entity»
+    participant T as :Transaksi<br/>«entity»
+    participant DT as :DetailTransaksi<br/>«entity»
+
+    U->>HU: pilih menu Kasir
+    HU->>HK: tampilkan halaman kasir
+    loop untuk setiap barang
+        U->>HK: ketik nama barang
+        HK->>KT: cariBarang(kata_kunci)
+        KT->>B: cari(kata_kunci)
+        B-->>KT: daftar barang
+        alt barang ditemukan di katalog
+            KT-->>HK: daftar barang beserta harga, stok, satuan
+            U->>HK: pilih barang dan isi jumlah
+            HK->>KT: tambahBarang(id_barang, jumlah)
+            KT->>B: ambilById(id_barang)
+            B-->>KT: barang
+            KT->>B: terimaJumlah(jumlah)
+            B-->>KT: sesuai atau tidak sesuai jenis kuantitas
+            alt jumlah sesuai jenis kuantitas (BR-08)
+                KT->>T: tambahItem(barang, jumlah)
+                T->>DT: «create» baris item
+                KT->>T: hitungTotal()
+                loop setiap item
+                    T->>DT: hitungSubtotal()
+                    DT-->>T: subtotal
+                end
+                T-->>KT: total
+                KT-->>HK: keranjang dan total
+            else jumlah tidak sesuai jenis kuantitas (E3)
+                KT-->>HK: tolak dan minta jumlah diperbaiki
+            end
+        else barang tidak ditemukan (E1)
+            KT-->>HK: barangTidakDitemukan
+        end
+    end
+    opt A1 - Price Override
+        U->>HK: ubah harga satu item
+        HK->>KT: overrideHarga(item, harga_akhir)
+        alt harga_akhir valid (>= 0)
+            KT->>T: overrideHarga(item, harga_akhir)
+            T->>DT: ubahHargaAkhir(harga_akhir)
+            KT->>T: hitungTotal()
+            T-->>KT: total baru
+            KT-->>HK: keranjang dan total baru, harga katalog tidak berubah (BR-04)
+        else harga_akhir negatif atau bukan angka (E5)
+            KT-->>HK: tolak dan minta harga diperbaiki
+        end
+    end
+    opt Koreksi keranjang sebelum pembayaran
+        alt ubah jumlah item
+            U->>HK: ubah jumlah item
+            HK->>KT: ubahJumlahItem(item, jumlah)
+            KT->>B: terimaJumlah(jumlah)
+            B-->>KT: sesuai atau tidak sesuai jenis kuantitas
+            alt jumlah sesuai jenis kuantitas (BR-08)
+                KT->>T: ubahJumlahItem(item, jumlah)
+                T->>DT: ubahJumlah(jumlah)
+                KT->>T: hitungTotal()
+                T-->>KT: total baru
+                KT-->>HK: keranjang dan total baru
+            else jumlah tidak sesuai jenis kuantitas (E3)
+                KT-->>HK: tolak dan minta jumlah diperbaiki
+            end
+        else hapus item
+            U->>HK: hapus item dari keranjang
+            HK->>KT: hapusItem(item)
+            KT->>T: hapusItem(item)
+            KT->>T: hitungTotal()
+            T-->>KT: total baru
+            KT-->>HK: keranjang dan total baru
+        end
+    end
+    U->>HK: isi nominal uang dibayar
+    HK->>KT: prosesPembayaran(uang_dibayar)
+    alt nominal uang dibayar valid (>= 0)
+        KT->>T: bayar(uang_dibayar)
+        alt uang dibayar lebih besar atau sama dengan total (bayar penuh, tanpa swipe, BR-03)
+            KT->>T: hitungKembalian()
+            T-->>KT: kembalian
+            KT-->>HK: tampilkan kembalian
+            U->>HK: tekan Bayar
+            HK->>KT: konfirmasiBayar()
+            KT->>T: simpan(pelanggan = kosong)
+            loop setiap item
+                T->>B: kurangiStok(jumlah)
+                opt stok kurang dari 0 (E2)
+                    B-->>T: stok dinolkan dan peringatan ketidaksesuaian stok
+                end
+            end
+            T-->>KT: transaksi tersimpan
+            KT-->>HK: konfirmasi tersimpan, kembalian, dan peringatan stok bila ada
+        else uang dibayar kurang dari total
+            KT-->>HK: tawarkan bayar sebagian (A2, lihat SD-01b) atau perbaiki nominal
+        end
+    else nominal kosong, negatif, atau bukan angka (E5)
+        KT-->>HK: tolak dan minta nominal diperbaiki
+    end

@@ -1,0 +1,74 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HU as :HalamanUtama<br/>«boundary»
+    participant HC as :HalamanCadangan<br/>«boundary»
+    participant PK as :PenggeserKonfirmasi<br/>«boundary»
+    participant KC as :KontrolCadangan<br/>«control»
+    participant B as :Barang<br/>«entity»
+    participant P as :Pelanggan<br/>«entity»
+    participant T as :Transaksi<br/>«entity»
+    participant DT as :DetailTransaksi<br/>«entity»
+    participant M as :MutasiKasbon<br/>«entity»
+    participant PG as :Pengeluaran<br/>«entity»
+    participant F as :BerkasFileCadangan<br/>«eksternal»
+
+    U->>HU: pilih menu Cadangan Data
+    HU->>HC: tampilkan halaman cadangan
+    alt ekspor data
+        U->>HC: pilih ekspor dan lokasi penyimpanan lokal
+        HC->>KC: ekspor(lokasi)
+        KC->>B: ambilSemua()
+        B-->>KC: data barang (termasuk jenis kuantitas dan satuan)
+        KC->>P: ambilSemua()
+        P-->>KC: data pelanggan
+        KC->>T: ambilSemua()
+        T-->>KC: data transaksi
+        KC->>DT: ambilSemua()
+        DT-->>KC: data detail transaksi
+        KC->>M: ambilSemua()
+        M-->>KC: data mutasi kasbon
+        KC->>PG: ambilSemua()
+        PG-->>KC: data pengeluaran
+        KC->>F: tulis(lokasi, data_gabungan)
+        alt berkas berhasil dibuat
+            F-->>KC: berhasil
+            KC-->>HC: konfirmasi beserta nama dan lokasi berkas
+        else penyimpanan penuh atau tidak dapat diakses (E1)
+            F-->>KC: gagal
+            KC-->>HC: pesan gagal, data aplikasi tidak berubah
+        end
+    else impor data (A1)
+        U->>HC: pilih impor dan berkas cadangan
+        HC->>KC: impor(lokasi)
+        KC->>F: baca(lokasi)
+        F-->>KC: isi berkas
+        KC->>KC: periksaFormat(data)
+        alt format berkas sesuai
+            KC-->>HC: peringatan impor dapat menimpa data yang ada
+            KC->>PK: tampilkanPenggeser("Geser untuk menyimpan perubahan")
+            U->>PK: geser penggeser
+            alt swipe diselesaikan
+                PK->>KC: selesaikanSwipe()
+                Note over KC,PG: pemulihan berurutan mengikuti ketergantungan foreign key
+                KC->>B: pulihkan(data_barang)
+                B-->>KC: barang dipulihkan
+                KC->>P: pulihkan(data_pelanggan)
+                P-->>KC: pelanggan dipulihkan
+                KC->>T: pulihkan(data_transaksi)
+                T-->>KC: transaksi dipulihkan
+                KC->>DT: pulihkan(data_detail)
+                DT-->>KC: detail transaksi dipulihkan
+                KC->>M: pulihkan(data_mutasi)
+                M-->>KC: mutasi kasbon dipulihkan
+                KC->>PG: pulihkan(data_pengeluaran)
+                PG-->>KC: pengeluaran dipulihkan
+                KC->>HC: tampilkan konfirmasi pemulihan data
+            else swipe dilepas atau dibatalkan (E3)
+                PK->>KC: batalkanSwipe()
+                KC->>HC: tampilkan impor tidak dijalankan, data yang ada tidak berubah
+            end
+        else berkas rusak atau format tidak sesuai (E2)
+            KC-->>HC: tolak berkas, data yang ada tidak berubah
+        end
+    end

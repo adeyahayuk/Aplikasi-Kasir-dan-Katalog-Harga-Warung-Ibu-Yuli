@@ -1,0 +1,62 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HK as :HalamanKasir<br/>«boundary»
+    participant FP as :FormPelunasanKasbon<br/>«boundary»
+    participant PK as :PenggeserKonfirmasi<br/>«boundary»
+    participant KT as :KontrolTransaksi<br/>«control»
+    participant P as :Pelanggan<br/>«entity»
+    participant M as :MutasiKasbon<br/>«entity»
+
+    Note over U,M: A4 - Pelunasan atau cicilan kasbon, dipicu dari alur transaksi
+    U->>HK: pilih catat pembayaran kasbon
+    HK->>KT: mulaiPelunasan()
+    KT->>P: daftarBerutang()
+    P-->>KT: daftar pelanggan berutang
+    alt ada pelanggan berutang
+        loop setiap pelanggan berutang
+            KT->>P: hitungSisaUtang()
+            P-->>KT: sisa utang
+        end
+        KT-->>HK: daftar pengutang beserta sisa tagihan
+        U->>HK: pilih pelanggan
+        HK->>KT: pilihPelanggan(id_pelanggan)
+        KT->>P: ambilById(id_pelanggan)
+        P-->>KT: pelanggan
+        KT->>P: hitungSisaUtang()
+        P-->>KT: sisa utang
+        KT->>FP: tampilkan sisa utang dan form nominal pembayaran
+        U->>FP: isi nominal pembayaran
+        FP->>KT: ajukanPembayaran(nominal)
+        alt nominal valid
+            opt nominal melebihi sisa utang (E6)
+                KT-->>FP: tampilkan kembalian, nominal dicatat hanya sebesar sisa utang
+            end
+            KT-->>FP: ringkasan (sisa utang sebelum, nominal dibayar, sisa utang setelah)
+            U->>FP: konfirmasi ringkasan
+            FP->>KT: konfirmasiPembayaran()
+            KT->>PK: tampilkanPenggeser("Geser untuk menyimpan perubahan")
+            U->>PK: geser penggeser
+            alt swipe diselesaikan
+                PK->>KT: selesaikanSwipe()
+                KT->>P: catatCicilan(nominal_dicatat)
+                P->>M: «create» mutasi jenis cicilan
+                M-->>P: mutasi
+                P-->>KT: mutasi kasbon
+                KT->>P: hitungSisaUtang()
+                P-->>KT: sisa utang terbaru
+                opt nominal sama dengan sisa utang (pelunasan penuh)
+                    Note over KT,P: sisa utang menjadi nol
+                end
+                KT->>HK: tampilkan pelunasan atau cicilan tersimpan dan sisa utang terbaru (BR-02)
+            else swipe dilepas atau dibatalkan (E4)
+                PK->>KT: batalkanSwipe()
+                KT->>FP: tampilkan status dibatalkan, pelunasan atau cicilan tidak tersimpan
+                Note over FP,KT: pengguna dapat mengulang swipe atau membatalkan
+            end
+        else nominal kosong, nol, negatif, atau bukan angka (E5)
+            KT-->>FP: tolak dan minta pengguna melengkapi
+        end
+    else belum ada pelanggan berutang (E7)
+        KT-->>HK: pesan daftar kasbon kosong, tidak ada pembayaran yang dapat dicatat
+    end

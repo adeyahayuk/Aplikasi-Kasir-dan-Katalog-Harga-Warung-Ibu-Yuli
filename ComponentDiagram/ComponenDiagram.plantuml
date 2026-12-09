@@ -1,0 +1,103 @@
+@startuml Component_Diagram_Warung_Ibu_Yuli
+top to bottom direction
+skinparam componentStyle uml2
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 35
+skinparam ranksep 45
+
+skinparam component {
+  BackgroundColor #EEF4FF
+  BorderColor #2B4C7E
+  FontColor #1E293B
+}
+skinparam database {
+  BackgroundColor #F8FAFC
+  BorderColor #2B4C7E
+  FontColor #1E293B
+}
+skinparam node {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  BorderStyle dashed
+  FontColor #1E293B
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #2B4C7E
+}
+
+component "Antarmuka Aplikasi (UI)\nmemuat seluruh kelas <<boundary>> (Bab 6.1)" as UI
+
+component "M-06 Cadangan" as M06
+component "M-07 Konfirmasi Swipe" as M07
+component "M-05 Laporan" as M05
+
+component "M-02 Katalog" as M02
+component "M-01 Penjualan" as M01
+component "M-03 Kasbon" as M03
+component "M-04 Pengeluaran" as M04
+
+interface "ICadanganService" as ICadangan
+interface "IKonfirmasiService" as IKonfirmasi
+interface "ILaporanService" as ILaporan
+
+interface "IKatalogService" as IKatalog
+interface "IPenjualanService" as IPenjualan
+interface "IKasbonService" as IKasbon
+interface "IPengeluaranService" as IPengeluaran
+
+database "Penyimpanan Data Lokal\n<<database>>" as DB
+node "BerkasFileCadangan\n(File Lokal)\n<<external>>" as BackupFile
+
+' Provided interfaces (lollipop)
+M06 -up- ICadangan
+M07 -up- IKonfirmasi
+M05 -up- ILaporan
+
+M02 -up- IKatalog
+M01 -up- IPenjualan
+M03 -up- IKasbon
+M04 -up- IPengeluaran
+
+' Dependensi <<use>> dari Antarmuka Aplikasi (UI)
+UI ..> ICadangan : <<use>>
+UI ..> IKonfirmasi : <<use>>
+UI ..> ILaporan : <<use>>
+UI ..> IKatalog : <<use>>
+UI ..> IPenjualan : <<use>>
+UI ..> IKasbon : <<use>>
+UI ..> IPengeluaran : <<use>>
+
+' Dependensi <<use>> antarmodul
+M07 ..> ICadangan : <<use>>
+M07 ..> IKatalog : <<use>>
+M07 ..> IPenjualan : <<use>>
+M07 ..> IKasbon : <<use>>
+M07 ..> IPengeluaran : <<use>>
+
+M06 ..> IKatalog : <<use>>
+M06 ..> IPenjualan : <<use>>
+M06 ..> IKasbon : <<use>>
+M06 ..> IPengeluaran : <<use>>
+
+M05 ..> IKatalog : <<use>>
+M05 ..> IPenjualan : <<use>>
+M05 ..> IKasbon : <<use>>
+M05 ..> IPengeluaran : <<use>>
+
+M01 ..> IKatalog : <<use>>
+M01 ..> IKasbon : <<use>>
+
+' Akses ke Penyimpanan Data Lokal (hanya modul pemilik tabel)
+M02 --> DB : BARANG
+M01 --> DB : TRANSAKSI,\nDETAIL_TRANSAKSI
+M03 --> DB : PELANGGAN,\nMUTASI_KASBON
+M04 --> DB : PENGELUARAN
+
+' Ekspor / impor berkas cadangan lokal
+M06 --> BackupFile : ekspor / impor berkas
+
+@enduml

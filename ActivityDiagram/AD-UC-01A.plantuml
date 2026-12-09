@@ -1,0 +1,41 @@
+@startuml
+title UC-01A - Transaksi Penjualan
+
+|Pengguna|
+start
+:Membuka halaman kasir;
+:Memilih barang dan jumlah;
+
+|Sistem|
+:Menghitung total belanja;
+
+|Pengguna|
+:Memasukkan nominal pembayaran;
+
+|Sistem|
+:Memeriksa nominal pembayaran;
+
+if (Pembayaran penuh?) then (Ya)
+  |Pengguna|
+  :Mengonfirmasi transaksi;
+
+  |Sistem|
+  :Menyimpan transaksi;
+else (Tidak)
+  |Pengguna|
+  :Memilih pelanggan;
+
+  |Sistem|
+  :Menampilkan konfirmasi swipe;
+
+  |Pengguna|
+  :Menyelesaikan swipe;
+
+  |Sistem|
+  :Menyimpan transaksi dan sisa tagihan sebagai kasbon;
+endif
+
+:Memperbarui stok barang;
+:Menampilkan hasil transaksi;
+stop
+@enduml

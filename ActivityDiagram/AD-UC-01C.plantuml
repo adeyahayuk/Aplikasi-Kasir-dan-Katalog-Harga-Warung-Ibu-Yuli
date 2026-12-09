@@ -1,0 +1,28 @@
+@startuml
+title UC-01C - Pelunasan atau Cicilan Kasbon
+
+|Pengguna|
+start
+:Membuka halaman kasir;
+:Memilih catat pembayaran kasbon;
+:Memilih pelanggan;
+
+|Sistem|
+:Menampilkan sisa utang pelanggan;
+
+|Pengguna|
+:Memasukkan nominal pembayaran;
+
+|Sistem|
+:Menampilkan ringkasan pembayaran;
+
+|Pengguna|
+:Mengonfirmasi dengan swipe;
+
+|Sistem|
+:Menyimpan mutasi pelunasan atau cicilan;
+:Memperbarui sisa utang pelanggan;
+:Menampilkan konfirmasi berhasil;
+
+stop
+@enduml

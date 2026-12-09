@@ -1,0 +1,60 @@
+sequenceDiagram
+    autonumber
+    actor U as Pengguna
+    participant HK as :HalamanKasir<br/>«boundary»
+    participant PK as :PenggeserKonfirmasi<br/>«boundary»
+    participant KT as :KontrolTransaksi<br/>«control»
+    participant B as :Barang<br/>«entity»
+    participant T as :Transaksi<br/>«entity»
+    participant P as :Pelanggan<br/>«entity»
+    participant M as :MutasiKasbon<br/>«entity»
+
+    Note over U,M: A2 - Pembayaran parsial, lanjutan SD-01a saat uang dibayar kurang dari total
+    U->>HK: pilih bayar sebagian (sisa menjadi kasbon)
+    HK->>KT: mulaiPembayaranParsial()
+    KT->>T: hitungSisaTagihan()
+    T-->>KT: sisa tagihan
+    KT->>P: daftarBerutang()
+    P-->>KT: daftar pelanggan berutang
+    KT-->>HK: sisa tagihan dan daftar pengutang
+    alt pelanggan dipilih dari daftar pengutang
+        U->>HK: pilih pelanggan
+        HK->>KT: pilihPelanggan(id_pelanggan)
+        KT->>P: ambilById(id_pelanggan)
+        P-->>KT: pelanggan
+    else pengutang baru didaftarkan dengan nama
+        U->>HK: isi nama pengutang baru
+        HK->>KT: pilihPengutangBaru(nama)
+        KT->>P: cariNama(nama)
+        P-->>KT: hasil pencarian nama
+    end
+    alt pelanggan valid (terpilih atau nama pengutang baru tidak kosong)
+        KT->>PK: tampilkanPenggeser("Geser untuk menyimpan perubahan")
+        U->>PK: geser penggeser
+        alt swipe diselesaikan
+            PK->>KT: selesaikanSwipe()
+            opt pengutang baru belum tercatat
+                KT->>P: daftarkan(nama)
+                P-->>KT: pelanggan baru
+            end
+            KT->>T: simpan(pelanggan)
+            loop setiap item
+                T->>B: kurangiStok(jumlah)
+                opt stok kurang dari 0 (E2)
+                    B-->>T: stok dinolkan dan peringatan ketidaksesuaian stok
+                end
+            end
+            T-->>KT: transaksi tersimpan
+            KT->>P: catatUtangTransaksi(transaksi, sisa_tagihan)
+            P->>M: «create» mutasi jenis utang
+            M-->>P: mutasi
+            P-->>KT: mutasi kasbon
+            KT->>HK: tampilkan transaksi dan kasbon tersimpan, serta peringatan stok bila ada (BR-02, BR-05)
+        else swipe dilepas atau dibatalkan (E4)
+            PK->>KT: batalkanSwipe()
+            KT->>HK: tampilkan status dibatalkan, transaksi, stok, dan kasbon tidak tersimpan
+            Note over HK,KT: pengguna dapat mengulang swipe atau membatalkan
+        end
+    else nama pengutang baru kosong (E5)
+        KT-->>HK: tolak dan minta nama pengutang diisi
+    end

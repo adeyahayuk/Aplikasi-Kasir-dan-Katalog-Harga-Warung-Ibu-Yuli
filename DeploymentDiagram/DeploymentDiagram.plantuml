@@ -1,0 +1,69 @@
+@startuml Deployment_Diagram_Konseptual_Warung_Ibu_Yuli
+top to bottom direction
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam package {
+  BorderStyle dashed
+  FontStyle bold
+  RoundCorner 6
+}
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #2B4C7E
+  FontColor #1A202C
+}
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  FontColor #1E293B
+}
+skinparam note {
+  BackgroundColor #FFFFFF
+  BorderColor #CBD5E1
+  FontColor #334155
+}
+
+package "Zona perangkat pengguna (lokal, full-offline)" #FFF1F2 {
+  node "Perangkat Pengguna\n<<device>>" as Device {
+    rectangle "Peramban web / Aplikasi lokal\n<<execution environment>>" as ClientEnv
+    note bottom of ClientEnv
+      Pengguna (Kasir & Pemilik: Ibu Yuli, suami, atau anak)
+      — tanpa koneksi internet, tanpa login/PIN
+    end note
+  }
+}
+
+package "Zona aplikasi lokal" #FFFBEB {
+  node "Node Aplikasi Kasir\n<<node>>" as AppNode {
+    rectangle "Runtime aplikasi lokal\n<<execution environment>>" as AppRuntime
+    rectangle "<<artifact>> Antarmuka Aplikasi (UI)" as ArtUI
+    rectangle "<<artifact>> Modul Fungsional (M-01 Penjualan, M-02 Katalog, M-03 Kasbon, M-04 Pengeluaran, M-05 Laporan)" as ArtModFunc
+    rectangle "<<artifact>> Modul Pendukung (M-06 Cadangan, M-07 Konfirmasi Swipe)" as ArtModSupp
+    AppRuntime -[hidden]down-> ArtUI
+    ArtUI -[hidden]down-> ArtModFunc
+    ArtModFunc -[hidden]down-> ArtModSupp
+  }
+}
+
+together {
+  package "Zona penyimpanan data lokal" #F0FDF4 {
+    node "Node Basis Data Lokal\n<<node>>" as DbNode {
+      rectangle "DBMS relasional lokal\n<<execution environment>>" as DbEnv
+      rectangle "<<artifact>> Penyimpanan Data Lokal\n(BARANG, TRANSAKSI, DETAIL_TRANSAKSI, PELANGGAN, MUTASI_KASBON, PENGELUARAN)" as ArtDb
+      DbEnv -[hidden]down-> ArtDb
+    }
+  }
+  package "Media berkas lokal" #F1F5F9 {
+    node "BerkasFileCadangan\n(File Lokal)\n<<external>>" as BackupFile
+  }
+}
+
+Device -- AppNode : komunikasi antarmuka lokal
+AppNode -- DbNode : koneksi DB internal lokal (via M-01 s.d. M-04)
+AppNode -- BackupFile : ekspor / impor berkas cadangan lokal (via M-06)
+@enduml

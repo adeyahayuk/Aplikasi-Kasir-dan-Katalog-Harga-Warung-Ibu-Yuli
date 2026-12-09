@@ -1,0 +1,132 @@
+classDiagram
+    direction TB
+
+    namespace Entitas_Berelasi {
+        class Transaksi {
+            <<entity>>
+            +int id_transaksi PK
+            +DateTime tanggal_waktu
+            +Decimal uang_dibayar
+            +tambahItem(barang, jumlah) DetailTransaksi
+            +ubahJumlahItem(item, jumlah) void
+            +hapusItem(item) void
+            +overrideHarga(item, harga_akhir) void
+            +bayar(uang_dibayar) void
+            +hitungTotal() Decimal
+            +hitungKembalian() Decimal
+            +hitungSisaTagihan() Decimal
+            +simpan(pelanggan) void
+            +daftarItem() List~DetailTransaksi~
+            +rekapPeriode(mulai, selesai) List~Transaksi~
+            +eksporSemua() List~Transaksi~
+            +gantiSemua(data) void
+        }
+        class DetailTransaksi {
+            <<entity>>
+            +int id_detail PK
+            +int id_transaksi FK
+            +String nama_barang
+            +Decimal jumlah
+            +String satuan
+            +Decimal harga_satuan
+            +Decimal harga_akhir
+            +ubahJumlah(jumlah) void
+            +ubahHargaAkhir(harga_akhir) void
+            +hitungSubtotal() Decimal
+            +eksporSemua() List~DetailTransaksi~
+            +gantiSemua(data) void
+        }
+        class Pelanggan {
+            <<entity>>
+            +int id_pelanggan PK
+            +String nama
+            +daftarkan(nama) Pelanggan
+            +cariNama(nama) List~Pelanggan~
+            +daftarBerutang() List~Pelanggan~
+            +ambilById(id_pelanggan) Pelanggan
+            +hitungSisaUtang() Decimal
+            +catatKasbon(rincian, nominal) MutasiKasbon
+            +catatUtangTransaksi(transaksi, nominal) MutasiKasbon
+            +catatCicilan(nominal) MutasiKasbon
+            +riwayat() List~MutasiKasbon~
+            +eksporSemua() List~Pelanggan~
+            +gantiSemua(data) void
+        }
+        class MutasiKasbon {
+            <<entity>>
+            +int id_mutasi PK
+            +int id_pelanggan FK
+            +int id_transaksi FK_opsional
+            +Date tanggal
+            +JenisMutasi jenis
+            +Decimal nominal
+            +String rincian
+            +ambilById(id_mutasi) MutasiKasbon
+            +ubahNominal(nominal_baru) void
+            +hapus() void
+            +totalPeriode(jenis, mulai, selesai) Decimal
+            +eksporSemua() List~MutasiKasbon~
+            +gantiSemua(data) void
+        }
+    }
+
+    namespace Entitas_Mandiri {
+        class Barang {
+            <<entity>>
+            +int id_barang PK
+            +String nama_barang
+            +Decimal harga_jual
+            +JenisKuantitas jenis_kuantitas
+            +String satuan
+            +Decimal stok
+            +daftarSemua() List~Barang~
+            +cari(kata_kunci) List~Barang~
+            +ambilById(id_barang) Barang
+            +terimaJumlah(jumlah) Boolean
+            +tambahBarang(nama, harga, jenis, satuan, stok) Barang
+            +ubahData(nama, harga, jenis, satuan) void
+            +tambahStok(jumlah) void
+            +sesuaikanStok(jumlah_aktual) void
+            +kurangiStok(jumlah) Boolean
+            +lihatStok() Decimal
+            +hapus() void
+            +eksporSemua() List~Barang~
+            +gantiSemua(data) void
+        }
+        class Pengeluaran {
+            <<entity>>
+            +int id_pengeluaran PK
+            +Date tanggal
+            +Decimal nominal
+            +String keterangan
+            +catat(tanggal, nominal, keterangan) Pengeluaran
+            +totalPeriode(mulai, selesai) Decimal
+            +eksporSemua() List~Pengeluaran~
+            +gantiSemua(data) void
+        }
+    }
+
+    namespace Enumerasi {
+        class JenisKuantitas {
+            <<enumeration>>
+            cacah
+            ukur
+        }
+        class JenisMutasi {
+            <<enumeration>>
+            utang
+            cicilan
+        }
+    }
+
+    %% Relasi Persisten (sesuai ERD 3NF Bab 4)
+    Transaksi "1" *-- "1..*" DetailTransaksi : memuat
+    Pelanggan "1" --> "0..*" MutasiKasbon : memiliki
+    Transaksi "0..1" -- "0..1" MutasiKasbon : menimbulkan
+
+    %% Dependensi Operasional Non-Persisten (FR-02, FR-23, IC-11, IC-13)
+    Transaksi ..> Barang : baca harga dan kurangi stok
+
+    %% Penggunaan Enumerasi (IC-04, IC-05, BR-08)
+    Barang ..> JenisKuantitas : menggunakan
+    MutasiKasbon ..> JenisMutasi : menggunakan

@@ -1,0 +1,41 @@
+@startuml
+title Activity Diagram UC-09 - Riwayat Mutasi Kasbon
+
+|Pengguna|
+start
+:Membuka halaman kasbon;
+
+|Sistem|
+:Menampilkan daftar pelanggan\nbeserta sisa utang;
+
+if (Ada pelanggan berutang?) then (Ya)
+  |Pengguna|
+  :Memilih pelanggan;
+
+  |Sistem|
+  :Menampilkan riwayat mutasi\ndan sisa utang;
+
+  |Pengguna|
+  if (Akan mengelola entri mutasi?) then (Ya)
+    :Memilih ubah nominal atau hapus entri;
+
+    |Sistem|
+    :Menampilkan konfirmasi swipe;
+
+    |Pengguna|
+    :Menyelesaikan swipe;
+
+    |Sistem|
+    :Menyimpan perubahan atau menghapus entri;
+    :Menghitung ulang sisa utang;
+    :Menampilkan riwayat terbaru;
+  else (Tidak)
+    :Melihat informasi kasbon;
+  endif
+
+else (Tidak)
+  :Menampilkan informasi belum ada kasbon;
+endif
+
+stop
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title UC-01B - Pencatatan Kasbon Baru
+
+|Pengguna|
+start
+:Membuka halaman kasir;
+:Memilih catat kasbon baru;
+:Memilih atau mendaftarkan pelanggan;
+:Mengisi rincian dan nominal kasbon;
+
+|Sistem|
+:Menampilkan ringkasan kasbon;
+
+|Pengguna|
+:Mengonfirmasi dengan swipe;
+
+|Sistem|
+:Menyimpan mutasi kasbon baru;
+:Memperbarui sisa utang pelanggan;
+:Menampilkan konfirmasi berhasil;
+
+stop
+@enduml

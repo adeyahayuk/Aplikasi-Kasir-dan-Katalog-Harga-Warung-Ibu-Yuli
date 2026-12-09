@@ -1,0 +1,146 @@
+classDiagram
+    direction TB
+
+    namespace Boundary {
+        class HalamanUtama {
+            <<boundary>>
+            +tampilkanMenu()
+            +pilihMenu(menu)
+        }
+        class HalamanKasir {
+            <<boundary>>
+            +cariBarang(kata_kunci)
+            +tambahBarang(id_barang, jumlah)
+            +ubahJumlahItem(item, jumlah)
+            +hapusItem(item)
+            +overrideHarga(item, harga_akhir)
+            +isiUangDibayar(uang_dibayar)
+            +tampilkanTotalKembalian()
+            +pilihBayarSebagian()
+            +bukaFormKasbonBaru()
+            +bukaFormPelunasanKasbon()
+        }
+        class FormKasbonBaru {
+            <<boundary>>
+            +tampilkanDaftarPengutang()
+            +isiDataKasbon(nama, rincian, nominal)
+            +kirimKasbonBaru()
+        }
+        class FormPelunasanKasbon {
+            <<boundary>>
+            +tampilkanDaftarPengutang()
+            +pilihPelanggan(id_pelanggan)
+            +isiNominalBayar(nominal)
+            +kirimPembayaran()
+        }
+        class HalamanKelolaBarang {
+            <<boundary>>
+            +tampilkanDaftarBarang()
+            +cariBarang(kata_kunci)
+            +pilihBarang(id_barang)
+            +pilihTambahBarang()
+        }
+        class HalamanDetailBarang {
+            <<boundary>>
+            +tampilkanDetailBarang()
+            +isiDataBarang(nama, harga, jenis_kuantitas, satuan)
+            +isiPerubahanStok(jumlah, mode)
+            +kirimSimpan()
+            +kirimHapus()
+        }
+        class HalamanKasbon {
+            <<boundary>>
+            +tampilkanDaftarKasbon()
+            +pilihPelanggan(id_pelanggan)
+        }
+        class HalamanDetailKasbon {
+            <<boundary>>
+            +tampilkanRiwayatKasbon()
+            +pilihUbahNominal(id_mutasi)
+            +pilihHapusMutasi(id_mutasi)
+        }
+        class FormUbahNominal {
+            <<boundary>>
+            +isiNominalBaru(nominal_baru)
+            +kirimUbahNominal()
+        }
+        class HalamanLaporan {
+            <<boundary>>
+            +pilihPeriode(mulai, selesai)
+            +tampilkanLaporan()
+            +tampilkanRekapTransaksi()
+        }
+        class FormPengeluaran {
+            <<boundary>>
+            +tampilkanTanggalBawaan()
+            +isiDataPengeluaran(tanggal, nominal, keterangan)
+            +kirimPengeluaran()
+        }
+        class HalamanCadangan {
+            <<boundary>>
+            +pilihEkspor(lokasi)
+            +pilihImpor(lokasi)
+            +tampilkanStatus()
+        }
+        class PenggeserKonfirmasi {
+            <<boundary>>
+            +tampilkanPenggeser(label)
+            +geserSelesai()
+            +geserBatal()
+        }
+    }
+
+    namespace Control {
+        class KontrolTransaksi {
+            <<control>>
+        }
+        class KontrolBarang {
+            <<control>>
+        }
+        class KontrolKasbon {
+            <<control>>
+        }
+        class KontrolLaporan {
+            <<control>>
+        }
+        class KontrolPengeluaran {
+            <<control>>
+        }
+        class KontrolCadangan {
+            <<control>>
+        }
+    }
+
+    %% Navigasi dari HalamanUtama
+    HalamanUtama ..> HalamanKasir : navigasi
+    HalamanUtama ..> HalamanKelolaBarang : navigasi
+    HalamanUtama ..> HalamanKasbon : navigasi
+    HalamanUtama ..> HalamanLaporan : navigasi
+    HalamanUtama ..> FormPengeluaran : navigasi
+    HalamanUtama ..> HalamanCadangan : navigasi
+
+    %% Navigasi Sub-Halaman
+    HalamanKasir ..> FormKasbonBaru : A3 kasbon baru
+    HalamanKasir ..> FormPelunasanKasbon : A4 pelunasan
+    HalamanKelolaBarang ..> HalamanDetailBarang : detail / tambah
+    HalamanKasbon ..> HalamanDetailKasbon : detail pelanggan
+    HalamanDetailKasbon ..> FormUbahNominal : ubah nominal
+
+    %% Komunikasi Boundary ke Control
+    HalamanKasir --> KontrolTransaksi
+    FormKasbonBaru --> KontrolTransaksi
+    FormPelunasanKasbon --> KontrolTransaksi
+    HalamanKelolaBarang --> KontrolBarang
+    HalamanDetailBarang --> KontrolBarang
+    HalamanKasbon --> KontrolKasbon
+    HalamanDetailKasbon --> KontrolKasbon
+    FormUbahNominal --> KontrolKasbon
+    HalamanLaporan --> KontrolLaporan
+    FormPengeluaran --> KontrolPengeluaran
+    HalamanCadangan --> KontrolCadangan
+
+    %% Konfirmasi Swipe Dua Arah (FR-18, BR-01, BR-02)
+    KontrolTransaksi <--> PenggeserKonfirmasi : swipe A2/A3/A4
+    KontrolBarang <--> PenggeserKonfirmasi : swipe ubah/hapus/stok
+    KontrolKasbon <--> PenggeserKonfirmasi : swipe ubah/hapus
+    KontrolCadangan <--> PenggeserKonfirmasi : swipe impor

@@ -1,0 +1,39 @@
+
+@startuml
+title Activity Diagram UC-05 - Ekspor dan Impor Data
+
+|Pengguna|
+start
+:Membuka menu cadangan data;
+
+if (Jenis aktivitas?) then (Ekspor)
+  :Memilih ekspor data;
+  :Menentukan lokasi penyimpanan;
+
+  |Sistem|
+  :Membuat file cadangan;
+  :Menampilkan informasi ekspor berhasil;
+
+else (Impor)
+  |Pengguna|
+  :Memilih file cadangan;
+
+  |Sistem|
+  :Memeriksa file cadangan;
+
+  if (File valid?) then (Ya)
+    :Menampilkan peringatan\npenimpaan data;
+
+    |Pengguna|
+    :Menyelesaikan swipe konfirmasi;
+
+    |Sistem|
+    :Memulihkan data dari file;
+    :Menampilkan informasi impor berhasil;
+  else (Tidak)
+    :Menampilkan pesan file tidak valid;
+  endif
+endif
+
+stop
+@enduml
